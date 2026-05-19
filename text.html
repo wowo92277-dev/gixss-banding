@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gixss - WhatsApp Banding System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        :root { --primary: #00c853; --secondary: #009624; --accent: #ff3d00; --dark: #1a1a2e; --glass: rgba(255,255,255,0.1); }
+        body { background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height: 100vh; color: #fff; }
+        
+        .bg-animation { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; overflow: hidden; }
+        .bg-animation .circle { position: absolute; border-radius: 50%; background: rgba(0,200,83,0.1); animation: float 15s infinite; }
+        .bg-animation .circle:nth-child(1) { width: 300px; height: 300px; top: -100px; left: -100px; }
+        .bg-animation .circle:nth-child(2) { width: 200px; height: 200px; top: 50%; right: -50px; animation-delay: 2s; }
+        .bg-animation .circle:nth-child(3) { width: 150px; height: 150px; bottom: -50px; left: 50%; animation-delay: 4s; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-20px)} }
+        
+        .verification-gate { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #1a1a2e, #16213e); display: flex; justify-content: center; align-items: center; z-index: 10000; flex-direction: column; gap: 20px; }
+        .verification-gate.hidden { display: none; }
+        .gate-icon { font-size: 80px; color: var(--primary); animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+        .gate-input { padding: 15px 25px; border: 2px solid var(--primary); border-radius: 50px; background: rgba(255,255,255,0.05); color: #fff; font-size: 16px; width: 300px; text-align: center; outline: none; }
+        .gate-btn { padding: 12px 40px; background: linear-gradient(45deg, var(--primary), var(--secondary)); border: none; border-radius: 50px; color: #fff; font-weight: 600; cursor: pointer; font-size: 16px; }
+
+        .header { background: rgba(26,26,46,0.8); backdrop-filter: blur(10px); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); position: sticky; top: 0; z-index: 1000; }
+        .logo { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; background: linear-gradient(45deg, var(--primary), #00e676); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo i { font-size: 30px; color: var(--primary); -webkit-text-fill-color: var(--primary); }
+        .nav-links { display: flex; gap: 20px; }
+        .nav-links a { color: #fff; text-decoration: none; padding: 8px 16px; border-radius: 20px; transition: all 0.3s; font-size: 14px; }
+        .nav-links a:hover, .nav-links a.active { background: var(--primary); color: #000; }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 30px; }
+
+        .clock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .clock-card { background: var(--glass); backdrop-filter: blur(10px); border-radius: 15px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); text-align: center; transition: all 0.3s; }
+        .clock-card:hover { border-color: var(--primary); transform: translateY(-3px); }
+        .clock-card .city { font-size: 12px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .clock-card .time { font-size: 24px; font-weight: 700; color: var(--primary); font-family: 'Courier New', monospace; }
+        .clock-card .date { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 3px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: var(--glass); backdrop-filter: blur(10px); border-radius: 20px; padding: 25px; border: 1px solid rgba(255,255,255,0.1); transition: all 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .stat-card .icon { font-size: 35px; margin-bottom: 10px; }
+        .stat-card h3 { font-size: 28px; font-weight: 700; }
+        .stat-card p { color: rgba(255,255,255,0.7); font-size: 14px; }
+
+        .card { background: var(--glass); backdrop-filter: blur(10px); border-radius: 20px; padding: 30px; border: 1px solid rgba(255,255,255,0.1); }
+        .card-title { font-size: 20px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .card-title i { color: var(--primary); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 14px; color: rgba(255,255,255,0.8); }
+        .form-group input { width: 100%; padding: 12px 15px; border: 2px solid rgba(255,255,255,0.1); border-radius: 12px; background: rgba(255,255,255,0.05); color: #fff; font-size: 14px; outline: none; transition: all 0.3s; }
+        .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 15px rgba(0,200,83,0.2); }
+
+        .btn { padding: 14px 30px; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+        .btn-primary { background: linear-gradient(45deg, var(--primary), var(--secondary)); color: #fff; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,200,83,0.4); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .loader-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; gap: 25px; }
+        .loader-overlay.active { display: flex; }
+        .loader-ring { width: 80px; height: 80px; border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loader-text { color: #fff; font-size: 20px; font-weight: 600; }
+        .loader-sub { color: rgba(255,255,255,0.6); font-size: 14px; }
+        .progress-bar { width: 250px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), #00e676); border-radius: 10px; transition: width 0.3s; }
+        .log-text { color: rgba(255,255,255,0.5); font-size: 12px; font-family: monospace; margin-top: 10px; }
+
+        .section { display: none; }
+        .section.active { display: block; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        th { background: rgba(0,200,83,0.1); font-weight: 600; font-size: 13px; text-transform: uppercase; }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .status-success { background: rgba(0,200,83,0.2); color: #00c853; }
+        .status-pending { background: rgba(255,193,7,0.2); color: #ffc107; }
+        .status-failed { background: rgba(255,61,0,0.2); color: #ff3d00; }
+
+        .visitor-card { display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 12px; margin-bottom: 10px; }
+        .visitor-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(45deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .visitor-info h4 { font-size: 14px; }
+        .visitor-info p { font-size: 12px; color: rgba(255,255,255,0.6); }
+
+        .footer { text-align: center; padding: 30px; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 50px; }
+        .footer-brand { font-size: 24px; font-weight: 800; background: linear-gradient(45deg, var(--primary), #00e676); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .footer-text { color: rgba(255,255,255,0.6); font-size: 14px; }
+
+        .toast { position: fixed; bottom: 30px; right: 30px; background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--primary); border-radius: 12px; padding: 15px 25px; display: flex; align-items: center; gap: 10px; transform: translateX(400px); transition: all 0.3s; z-index: 99999; }
+        .toast.show { transform: translateX(0); }
+        .toast i { color: var(--primary); font-size: 20px; }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"><div class="circle"></div><div class="circle"></div><div class="circle"></div></div>
+
+    <div class="verification-gate" id="verificationGate">
+        <i class="fas fa-shield-alt gate-icon"></i>
+        <h2>MASUKAN PASSWORD</h2>
+        <p style="color:rgba(255,255,255,0.7)">Masukkan kode akses untuk membuka sistem</p>
+        <input type="password" class="gate-input" id="gatePassword" placeholder="Masukkan password...">
+        <button class="gate-btn" onclick="verifyGate()"><i class="fas fa-unlock"></i> Buka Sistem</button>
+    </div>
+
+    <div id="mainApp" style="display:none">
+        <header class="header">
+            <div class="logo"><i class="fas fa-bear"></i> GIXSS</div>
+            <nav class="nav-links">
+                <a href="#" class="active" onclick="showSection('dashboard')"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="#" onclick="showSection('history')"><i class="fas fa-history"></i> History</a>
+                <a href="#" onclick="showSection('visitors')"><i class="fas fa-users"></i> Visitors</a>
+            </nav>
+        </header>
+
+        <div class="section active" id="dashboard">
+            <div class="container">
+                <div class="clock-grid" id="worldClock"></div>
+
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="icon"><i class="fas fa-paper-plane" style="color:var(--primary)"></i></div><h3 id="totalBanding">0</h3><p>Total Banding</p></div>
+                    <div class="stat-card"><div class="icon"><i class="fas fa-users" style="color:#2196f3"></i></div><h3 id="totalVisitors">0</h3><p>Pengunjung</p></div>
+                    <div class="stat-card"><div class="icon"><i class="fas fa-check-circle" style="color:#00c853"></i></div><h3 id="successRate">100%</h3><p>Success Rate</p></div>
+                    <div class="stat-card"><div class="icon"><i class="fas fa-clock" style="color:#ff9800"></i></div><h3 id="lastActivity">-</h3><p>Terakhir</p></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-rocket"></i> Auto Banding WhatsApp</div>
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Nama Lengkap</label>
+                        <input type="text" id="nama" value="Mark">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-phone"></i> Nomor Telepon</label>
+                        <input type="text" id="nomor" placeholder="+62xxxxxxxxxx" value="+62">
+                    </div>
+                    <button class="btn btn-primary" id="btnKirim" onclick="autoKirim()">
+                        <i class="fas fa-paper-plane"></i> <span>Kirim Banding ke WhatsApp</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="history">
+            <div class="container">
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-history"></i> Riwayat Banding</div>
+                    <table>
+                        <thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>Nomor</th><th>Status</th></tr></thead>
+                        <tbody id="historyTable"><tr><td colspan="5" style="text-align:center;padding:30px;color:rgba(255,255,255,0.5)">Belum ada data</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="visitors">
+            <div class="container">
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-users"></i> Pengunjung</div>
+                    <div id="visitorsList"><div style="text-align:center;padding:30px;color:rgba(255,255,255,0.5)">Belum ada data</div></div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <div class="footer-brand"><i class="fas fa-bear"></i> GIXSS</div>
+            <p class="footer-text">By Gixss<br>Powered by Gixss<br><span style="color:var(--primary)">© 2024 Gixss Security</span></p>
+        </footer>
+    </div>
+
+    <div class="loader-overlay" id="loaderOverlay">
+        <div class="loader-ring"></div>
+        <div class="loader-text">Mengirim Banding...</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="loader-sub" id="loaderSub">Menyiapkan data...</div>
+        <div class="log-text" id="logText">[SYSTEM] Initializing...</div>
+    </div>
+
+    <div class="toast" id="toast"><i class="fas fa-check-circle"></i><span id="toastMessage">Berhasil!</span></div>
+
+    <script>
+        // ==================== GANTI INI ====================
+        const EMAILJS_CONFIG = {
+            publicKey: 'YWdiTm6ec6tTCLTXz',      // GANTI INI
+            serviceID: 'service_g2f3mf4',       // GANTI INI  
+            templateID: 'template_qd2gs0b'      // GANTI INI
+        };
+        // ===================================================
+
+        const WHATSAPP_SUPPORT = 'support@support.whatsapp.com';
+        const USER_EMAIL = 'egikdimas92@gmail.com';
+        
+        let bandingHistory = JSON.parse(localStorage.getItem('bandingHistory')) || [];
+        let visitors = JSON.parse(localStorage.getItem('visitors')) || [];
+
+        // Init EmailJS
+        emailjs.init(EMAILJS_CONFIG.publicKey);
+
+        const cities = [
+            { name: 'Jakarta', zone: 'Asia/Jakarta' },
+            { name: 'Tokyo', zone: 'Asia/Tokyo' },
+            { name: 'London', zone: 'Europe/London' },
+            { name: 'New York', zone: 'America/New_York' },
+            { name: 'Sydney', zone: 'Australia/Sydney' },
+            { name: 'Dubai', zone: 'Asia/Dubai' }
+        ];
+
+        function updateClocks() {
+            const container = document.getElementById('worldClock');
+            if (!container) return;
+            container.innerHTML = cities.map(city => {
+                const now = new Date();
+                const time = new Intl.DateTimeFormat('id-ID', {
+                    timeZone: city.zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+                }).format(now);
+                const date = new Intl.DateTimeFormat('id-ID', {
+                    timeZone: city.zone, day: '2-digit', month: 'short'
+                }).format(now);
+                return `<div class="clock-card"><div class="city">${city.name}</div><div class="time">${time}</div><div class="date">${date}</div></div>`;
+            }).join('');
+        }
+
+        setInterval(updateClocks, 1000);
+        updateClocks();
+
+        function verifyGate() {
+            if (document.getElementById('gatePassword').value === 'Gixss Fix Merah') {
+                document.getElementById('verificationGate').classList.add('hidden');
+                document.getElementById('mainApp').style.display = 'block';
+                logVisitor(); updateStats(); updateClocks();
+                showToast('Sistem terbuka! Selamat datang.');
+            } else showToast('Password salah!', 'error');
+        }
+
+        function logVisitor() {
+            const v = { id: Date.now(), ip: '192.168.1.' + Math.floor(Math.random()*255), time: new Date().toLocaleString('id-ID'), browser: navigator.userAgent.split(' ')[0] };
+            visitors.unshift(v); if (visitors.length > 50) visitors.pop();
+            localStorage.setItem('visitors', JSON.stringify(visitors));
+        }
+
+        function generateTeksHidden(nama, nomor) {
+            return `Halo Pihak WhatsApp,
+
+Perkenalkan nama saya ${nama}. Saya ingin mengajukan banding tentang mendaftar nomor telepon saat registrasi muncul teks "login tidak tersedia". Mohon untuk memperbaiki masalah tersebut.
+
+Nomor saya: ${nomor}
+
+Detail masalah:
+- Saat melakukan registrasi WhatsApp, muncul notifikasi "Login Tidak Tersedia"
+- Nomor tidak dapat digunakan untuk mendaftar
+- Tidak ada aktivitas spam atau pelanggaran kebijakan
+
+Mohon bantuannya untuk mengaktifkan kembali nomor saya agar dapat menggunakan layanan WhatsApp dengan normal.
+
+Terima kasih atas perhatian dan bantuannya.
+
+Hormat saya,
+${nama}`;
+        }
+
+        function updateProgress(percent, text, log) {
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('loaderSub').textContent = text;
+            if (log) document.getElementById('logText').textContent = log;
+        }
+
+        async function autoKirim() {
+            const nama = document.getElementById('nama').value || 'Mark';
+            const nomor = document.getElementById('nomor').value;
+
+            if (!nomor || nomor === '+62') { showToast('Isi nomor telepon dulu!', 'error'); return; }
+
+            const btn = document.getElementById('btnKirim');
+            btn.disabled = true;
+            document.getElementById('loaderOverlay').classList.add('active');
+
+            const teks = generateTeksHidden(nama, nomor);
+
+            updateProgress(15, 'Menyiapkan data banding...', '[SYSTEM] Preparing appeal data...');
+            await sleep(600);
+
+            updateProgress(35, 'Mengenerate teks banding...', '[SYSTEM] Generating appeal text...');
+            await sleep(600);
+
+            updateProgress(55, 'Menghubungkan ke server...', '[SYSTEM] Connecting to mail server...');
+            await sleep(800);
+
+            updateProgress(75, 'Mengirim ke WhatsApp Support...', '[SYSTEM] Sending to WhatsApp Support...');
+
+            try {
+                // KIRIM EMAIL REAL VIA EMAILJS
+                const templateParams = {
+                    to_email: WHATSAPP_SUPPORT,
+                    from_name: nama,
+                    from_email: USER_EMAIL,
+                    nomor: nomor,
+                    message: teks,
+                    subject: 'Banding WhatsApp - Login Tidak Tersedia (' + nomor + ')'
+                };
+
+                await emailjs.send(EMAILJS_CONFIG.serviceID, EMAILJS_CONFIG.templateID, templateParams);
+
+                updateProgress(100, 'Banding terkirim ke WhatsApp!', '[SYSTEM] Appeal delivered to WhatsApp Support!');
+                await sleep(800);
+
+                const record = { 
+                    id: Date.now(), 
+                    nama, 
+                    nomor, 
+                    teks, 
+                    tujuan: WHATSAPP_SUPPORT,
+                    tanggal: new Date().toLocaleString('id-ID'), 
+                    status: 'Terkirim' 
+                };
+                bandingHistory.unshift(record);
+                if (bandingHistory.length > 100) bandingHistory.pop();
+                localStorage.setItem('bandingHistory', JSON.stringify(bandingHistory));
+
+                document.getElementById('loaderOverlay').classList.remove('active');
+                btn.disabled = false;
+                updateStats(); updateHistory();
+                showToast('Banding BERHASIL dikirim ke WhatsApp Support!');
+
+            } catch (error) {
+                document.getElementById('loaderOverlay').classList.remove('active');
+                btn.disabled = false;
+                
+                const record = { 
+                    id: Date.now(), 
+                    nama, 
+                    nomor, 
+                    teks, 
+                    tujuan: WHATSAPP_SUPPORT,
+                    tanggal: new Date().toLocaleString('id-ID'), 
+                    status: 'Gagal' 
+                };
+                bandingHistory.unshift(record);
+                localStorage.setItem('bandingHistory', JSON.stringify(bandingHistory));
+                updateStats(); updateHistory();
+                
+                showToast('Gagal kirim: ' + error.message, 'error');
+            }
+        }
+
+        function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+        function updateStats() {
+            document.getElementById('totalBanding').textContent = bandingHistory.length;
+            document.getElementById('totalVisitors').textContent = visitors.length;
+            const success = bandingHistory.filter(b => b.status === 'Terkirim').length;
+            const rate = bandingHistory.length ? Math.round((success / bandingHistory.length) * 100) : 100;
+            document.getElementById('successRate').textContent = rate + '%';
+            document.getElementById('lastActivity').textContent = bandingHistory.length > 0 ? bandingHistory[0].tanggal.split(' ')[0] : '-';
+        }
+
+        function updateHistory() {
+            const tbody = document.getElementById('historyTable');
+            if (!bandingHistory.length) { 
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:rgba(255,255,255,0.5)">Belum ada data</td></tr>'; 
+                return; 
+            }
+            tbody.innerHTML = bandingHistory.map((item, i) => {
+                const statusClass = item.status === 'Terkirim' ? 'status-success' : 'status-failed';
+                return `<tr><td>${i+1}</td><td>${item.tanggal}</td><td>${item.nama}</td><td>${item.nomor}</td><td><span class="status-badge ${statusClass}">${item.status}</span></td></tr>`;
+            }).join('');
+        }
+
+        function updateVisitors() {
+            const container = document.getElementById('visitorsList');
+            if (!visitors.length) { 
+                container.innerHTML = '<div style="text-align:center;padding:30px;color:rgba(255,255,255,0.5)">Belum ada data</div>'; 
+                return; 
+            }
+            container.innerHTML = visitors.map(v => `<div class="visitor-card"><div class="visitor-avatar"><i class="fas fa-user"></i></div><div class="visitor-info"><h4>Visitor #${v.id.toString().slice(-4)}</h4><p><i class="fas fa-clock"></i> ${v.time} | <i class="fas fa-network-wired"></i> ${v.ip}</p></div></div>`).join('');
+        }
+
+        function showSection(name) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            document.getElementById(name).classList.add('active');
+            event.target.classList.add('active');
+            if (name === 'history') updateHistory();
+            if (name === 'visitors') updateVisitors();
+        }
+
+        function showToast(msg, type='success') {
+            const toast = document.getElementById('toast'), icon = toast.querySelector('i');
+            document.getElementById('toastMessage').textContent = msg;
+            icon.className = type === 'error' ? 'fas fa-exclamation-circle' : 'fas fa-check-circle';
+            icon.style.color = type === 'error' ? '#ff3d00' : 'var(--primary)';
+            toast.style.borderColor = type === 'error' ? '#ff3d00' : 'var(--primary)';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        document.getElementById('gatePassword').addEventListener('keypress', e => { 
+            if (e.key === 'Enter') verifyGate(); 
+        });
+    </script>
+</body>
+</html>
